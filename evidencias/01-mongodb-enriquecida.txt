@@ -1,0 +1,14 @@
+kafka_academico.telemetria_enriquecida
+Total de documentos: 197
+Muestra de 10 documentos (timestamp UTC)
+sensor_id | temperatura | ubicacion | responsable | timestamp
+S-04 | 37.88 | Zona de Cuarentena | Marc | 2026-12-07T01:10:56.214Z
+S-03 | 23.69 | Almacén Semillas | Laura | 2026-12-07T01:10:54.212Z
+S-03 | 30.62 | Almacén Semillas | Laura | 2026-12-07T01:10:52.208Z
+S-02 | 18.04 | Invernadero Sur | Pedro | 2026-12-07T01:10:50.207Z
+S-03 | 23.21 | Almacén Semillas | Laura | 2026-12-07T01:10:48.206Z
+S-03 | 36.78 | Almacén Semillas | Laura | 2026-12-07T01:10:46.203Z
+S-04 | 31.43 | Zona de Cuarentena | Marc | 2026-12-07T01:10:44.201Z
+S-04 | 33.66 | Zona de Cuarentena | Marc | 2026-12-07T01:10:42.200Z
+S-04 | 21.77 | Zona de Cuarentena | Marc | 2026-12-07T01:10:40.198Z
+S-04 | 19.5 | Zona de Cuarentena | Marc | 2026-12-07T01:10:38.196Z

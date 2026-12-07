@@ -1,0 +1,110 @@
+name: kafka-academico
+
+x-aplicacion: &aplicacion
+  image: kafka-academico-app:3.5.8
+  build: .
+  working_dir: /proyecto
+  environment:
+    KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    MONGO_URI: mongodb://mongo:27017
+    PYTHONUNBUFFERED: "1"
+    PYTHONPATH: /proyecto
+  volumes:
+    - .:/proyecto:ro
+  depends_on:
+    kafka:
+      condition: service_healthy
+    mongo:
+      condition: service_healthy
+  profiles: [actividades]
+
+services:
+  kafka:
+    image: apache/kafka:3.9.1
+    ports:
+      - "127.0.0.1:${KAFKA_PORT:-9092}:9092"
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: "INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:29093"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka:29092,EXTERNAL://127.0.0.1:${KAFKA_PORT:-9092}"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - kafka_datos:/var/lib/kafka/data
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, "kafka:29092", --list]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 15s
+
+  mongo:
+    image: mongo:8.0.17
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo_datos:/data/db
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, "quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  herramientas:
+    <<: *aplicacion
+    command: [python3, -m, unittest, discover, -s, tests]
+
+  productor-iot:
+    <<: *aplicacion
+    command: [python3, -m, actividad_01.productor_iot]
+
+  consumidor-iot:
+    <<: *aplicacion
+    command: [python3, -m, actividad_01.consumidor_iot]
+
+  productor-sensor:
+    <<: *aplicacion
+    command: [python3, -m, actividad_02.productor_sensor]
+
+  filtro-alertas:
+    <<: *aplicacion
+    command: [python3, -m, actividad_02.filtro_alertas]
+
+  consumidor-mongodb:
+    <<: *aplicacion
+    command: [python3, -m, actividad_02.consumidor_mongodb]
+
+  spark-conteo:
+    <<: *aplicacion
+    command: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "actividad_03/spark_conteo.py"]
+    ports:
+      - "127.0.0.1:${SPARK_CONTEO_PORT:-4040}:4040"
+    volumes:
+      - .:/proyecto:ro
+      - spark_conteo:/checkpoints
+
+  spark-ventana:
+    <<: *aplicacion
+    command: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "actividad_03/spark_ventana.py"]
+    ports:
+      - "127.0.0.1:${SPARK_VENTANA_PORT:-4041}:4040"
+    volumes:
+      - .:/proyecto:ro
+      - spark_ventana:/checkpoints
+
+volumes:
+  kafka_datos:
+  mongo_datos:
+  spark_conteo:
+  spark_ventana:
